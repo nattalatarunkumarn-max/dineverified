@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DineVerified — Receipt-Verified Revenue Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Raleway:wght@200;300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ─── TOKENS ─── */
+:root {
+  --ink:    #0E0E0D;
+  --paper:  #F3F0EA;
+  --paper2: #E9E5DC;
+  --white:  #FAFAF8;
+  --mid:    rgba(255,255,255,0.55);
+  --dim:    rgba(255,255,255,0.35);
+  --line:   rgba(255,255,255,0.09);
+  --line-p: rgba(0,0,0,0.12);
+  --dash-p: rgba(0,0,0,0.22);
+  --serif:  'Cormorant Garamond', Georgia, serif;
+  --sans:   'Raleway', sans-serif;
+  --mono:   'JetBrains Mono', monospace;
+}
+
+/* ─── RESET ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--sans);
+  background: var(--ink);
+  color: var(--paper);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+a { text-decoration: none; color: inherit; }
+img { display: block; max-width: 100%; }
+button { font-family: var(--sans); cursor: pointer; }
+
+/* ─── SCROLL REVEAL ─── */
+.r { opacity: 0; transform: translateY(18px); transition: opacity .75s cubic-bezier(.16,1,.3,1), transform .75s cubic-bezier(.16,1,.3,1); }
+.r.on { opacity:1; transform:none; }
+.d1{transition-delay:.08s} .d2{transition-delay:.16s} .d3{transition-delay:.24s}
+.d4{transition-delay:.32s} .d5{transition-delay:.40s}
+
+/* ─── PROGRESS ─── */
+#prog { position:fixed;top:0;left:0;height:1px;background:var(--paper);z-index:999;width:0;transition:width .1s linear; }
+
+/* ══════════════════════
+   NAV
+══════════════════════ */
+nav {
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  padding:20px 40px;
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  border-bottom:1px solid transparent;
+  transition:background .4s, border-color .4s;
+}
+nav.solid { background:rgba(14,14,13,.92); backdrop-filter:blur(20px); border-color:var(--line); }
+.nav-l { display:flex;gap:28px;align-items:center; }
+.nav-r { display:flex;gap:10px;align-items:center;justify-content:flex-end; }
+
+.nav-logo {
+  grid-column:2; display:flex;align-items:center;gap:10px;
+  font-family:var(--serif); font-size:22px; font-weight:400;
+  letter-spacing:.04em; color:var(--paper);
+}
+.nav-logo-icon {
+  width:36px;height:36px;border:1px solid rgba(255,255,255,.2);
+  background:var(--paper);color:var(--ink);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+
+.nl {
+  font-family:var(--mono); font-size:9px; font-weight:400;
+  text-transform:uppercase; letter-spacing:.18em; color:var(--mid);
+  transition:color .2s;
+}
+.nl:hover { color:var(--paper); }
+
+.nav-pill {
+  font-family:var(--mono); font-size:9px; font-weight:400;
+  text-transform:uppercase; letter-spacing:.12em;
+  border:1px solid rgba(255,255,255,.2); padding:8px 14px;
+  color:rgba(255,255,255,.75); transition:all .2s;
+}
+.nav-pill:hover { border-color:var(--paper);background:var(--paper);color:var(--ink); }
+
+.nav-cta {
+  font-family:var(--mono); font-size:9px; font-weight:500;
+  text-transform:uppercase; letter-spacing:.12em;
+  background:var(--paper); border:1px solid var(--paper);
+  padding:9px 18px; color:var(--ink); transition:background .2s;
+}
+.nav-cta:hover { background:var(--white); }
+
+/* ══════════════════════
+   RECEIPT CARD
+══════════════════════ */
+.rc {
+  position:relative; background:var(--paper); color:var(--ink);
+  box-shadow:0 32px 80px rgba(0,0,0,.38);
+}
+/* perforated edges */
+.rc::before {
+  content:''; position:absolute;top:-12px;left:0;right:0;height:12px;
+  background-image:radial-gradient(circle at 9px 0,var(--ink) 8px,transparent 9px);
+  background-size:18px 12px; background-repeat:repeat-x; z-index:2;
+}
+.rc::after {
+  content:''; position:absolute;bottom:-12px;left:0;right:0;height:12px;
+  background-image:radial-gradient(circle at 9px 12px,var(--ink) 8px,transparent 9px);
+  background-size:18px 12px; background-repeat:repeat-x; z-index:2;
+}
+/* paper section variant */
+.rc.on-paper::before { background-image:radial-gradient(circle at 9px 0,var(--paper2) 8px,transparent 9px); }
+.rc.on-paper::after  { background-image:radial-gradient(circle at 9px 12px,var(--paper2) 8px,transparent 9px); }
+
+.rc-grid {
+  position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(0deg,rgba(0,0,0,.1) 1px,transparent 1px);
+  background-size:100% 10px; opacity:.7;
+}
+.rc-dots {
+  position:absolute;inset:0;pointer-events:none;opacity:.18;
+  background:radial-gradient(circle at 20% 30%,#000 1px,transparent 1.5px);
+  background-size:18px 18px;
+}
+.rc-inner { position:relative;z-index:1;padding:28px 26px; }
+
+.rl {
+  display:grid;grid-template-columns:1fr auto;gap:12px;
+  border-bottom:1px dashed var(--dash-p);
+  padding:9px 0; font-family:var(--mono);font-size:11px;
+  text-transform:uppercase;letter-spacing:-.02em;line-height:1;
+}
+.rl:last-child { border:none; }
+.rl-k { color:rgba(0,0,0,.6); }
+.rl-v { font-weight:500;color:rgba(0,0,0,.82); }
+.rl-v.bold { font-weight:700;color:#000; }
+.rdash { border:none;border-top:1px dashed var(--dash-p);margin:18px 0; }
+.r-action-box { margin-top:20px;border:1px solid #000;padding:14px 14px;font-family:var(--mono);font-size:10px;text-transform:uppercase;line-height:1.7;letter-spacing:-.01em; }
+.r-footnote { text-align:center;margin-top:22px;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.22em;color:rgba(0,0,0,.38); }
+
+/* ══════════════════════
+   MONO PHOTO
+══════════════════════ */
+.mp { position:relative;overflow:hidden;background:#000; }
+.mp img { width:100%;height:100%;object-fit:cover;filter:grayscale(100%) contrast(1.2) brightness(.88);transition:transform .8s cubic-bezier(.16,1,.3,1); }
+.mp:hover img { transform:scale(1.04); }
+.mp::after { content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.65) 0%,rgba(0,0,0,.04) 55%,transparent 100%); }
+.mp-lbl { position:absolute;bottom:18px;left:18px;z-index:2;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.22em;color:rgba(255,255,255,.65); }
+
+/* ══════════════════════
+   LAYOUT HELPERS
+══════════════════════ */
+.wrap   { max-width:1260px;margin:0 auto;padding:0 40px; }
+.sp     { padding:110px 0; }
+.sp-sm  { padding:70px 0; }
+.sp-lg  { padding:150px 0; }
+
+/* section backgrounds */
+.s-dark  { background:var(--ink); }
+.s-paper { background:var(--paper);color:var(--ink); }
+.s-off   { background:var(--paper2);color:var(--ink); }
+.s-mid   { position:relative;overflow:hidden; }
+.s-mid-bg { position:absolute;inset:0; }
+.s-mid-bg img { width:100%;height:100%;object-fit:cover;opacity:.22;filter:grayscale(100%) contrast(1.25); }
+.s-mid-overlay { position:absolute;inset:0;background:rgba(0,0,0,.86); }
+
+/* overlines */
+.over {
+  font-family:var(--mono);font-size:9px;font-weight:400;
+  text-transform:uppercase;letter-spacing:.24em;margin-bottom:18px;
+}
+.s-dark  .over { color:rgba(255,255,255,.42); }
+.s-paper .over { color:rgba(0,0,0,.4); }
+.s-off   .over { color:rgba(0,0,0,.4); }
+.s-mid   .over { color:rgba(255,255,255,.42); }
+
+/* display headings  — Cormorant Garamond for editorial feel */
+.dh {
+  font-family:var(--serif);
+  font-size:clamp(44px, 5.8vw, 88px);
+  font-weight:400; line-height:.95; letter-spacing:-.01em;
+}
+.dh em { font-style:italic; }
+.s-dark  .dh { color:var(--paper); }
+.s-paper .dh { color:var(--ink); }
+.s-off   .dh { color:var(--ink); }
+.s-mid   .dh { color:var(--paper); }
+
+/* body copy */
+.bc { font-size:15px;font-weight:300;line-height:1.8;letter-spacing:.01em; }
+.s-dark  .bc { color:var(--mid); }
+.s-paper .bc { color:rgba(0,0,0,.58); }
+.s-off   .bc { color:rgba(0,0,0,.58); }
+.s-mid   .bc { color:var(--mid); }
+
+/* ── BUTTONS ── */
+.btn {
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:var(--mono);font-size:10px;font-weight:400;
+  text-transform:uppercase;letter-spacing:.12em;
+  padding:14px 28px;border:1px solid;
+  transition:all .2s;
+}
+.btn-light { background:var(--paper);border-color:var(--paper);color:var(--ink); }
+.btn-light:hover { background:var(--white);border-color:var(--white); }
+.btn-ghost { background:transparent;border-color:rgba(255,255,255,.2);color:var(--paper); }
+.btn-ghost:hover { background:rgba(255,255,255,.07); }
+.btn-dark  { background:#000;border-color:#000;color:var(--paper); }
+.btn-dark:hover { background:#1a1a1a; }
+
+/* ══════════════════════
+   HERO
+══════════════════════ */
+.hero {
+  position:relative;min-height:100vh;
+  display:flex;align-items:center;
+  padding:150px 40px 110px;overflow:hidden;
+}
+.hero-bg { position:absolute;inset:0; }
+.hero-bg img { width:100%;height:100%;object-fit:cover;opacity:.32;filter:grayscale(100%) contrast(1.2); }
+.hero-overlay {
+  position:absolute;inset:0;
+  background:linear-gradient(100deg, var(--ink) 0%, rgba(14,14,13,.88) 52%, rgba(14,14,13,.45) 100%);
+}
+.hero-grid {
+  position:relative;z-index:2;
+  max-width:1260px;margin:0 auto;width:100%;
+  display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center;
+}
+.h-eyebrow {
+  display:flex;align-items:center;gap:12px;margin-bottom:28px;
+  font-family:var(--mono);font-size:9px;font-weight:400;
+  text-transform:uppercase;letter-spacing:.22em;color:rgba(255,255,255,.5);
+}
+.h-eyebrow::before { content:'';width:40px;height:1px;background:rgba(255,255,255,.3); }
+
+.h1 {
+  font-family:var(--serif);
+  font-size:clamp(48px,6.5vw,100px);
+  font-weight:400;line-height:.9;letter-spacing:-.01em;
+  color:var(--paper); margin-bottom:28px;
+}
+.h1 em { font-style:italic; }
+.h1 span { font-weight:300; }
+
+.h-sub { font-size:16px;font-weight:300;line-height:1.8;letter-spacing:.01em;color:var(--mid);max-width:500px;margin-bottom:40px; }
+.h-btns { display:flex;flex-wrap:wrap;gap:14px; }
+
+/* Hero receipt */
+.h-rc-wrap { display:flex;justify-content:center;transform:rotate(-1.5deg); }
+.h-rc-inner { width:100%;max-width:330px; }
+.rc-label { text-align:center;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.28em;color:rgba(0,0,0,.42);margin-bottom:18px; }
+.rc-brand { text-align:center;font-family:var(--serif);font-size:28px;font-weight:500;letter-spacing:.04em;margin-bottom:4px; }
+.rc-sub   { text-align:center;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.16em;color:rgba(0,0,0,.5);margin-bottom:22px; }
+
+/* ══════════════════════
+   PROBLEM
+══════════════════════ */
+.pb-grid { display:grid;grid-template-columns:1.1fr .9fr;gap:32px;margin-top:60px; }
+.pb-cards { display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line-p); }
+
+/* Photo card — full bleed image with text overlay */
+.pb-card {
+  position:relative; overflow:hidden;
+  min-height:300px;
+  display:flex; flex-direction:column; justify-content:flex-end;
+  border-right:1px solid var(--line-p);
+  border-bottom:1px solid var(--line-p);
+}
+.pb-card:nth-child(2n) { border-right:none; }
+.pb-card:nth-child(3), .pb-card:nth-child(4) { border-bottom:none; }
+
+/* The photo */
+.pb-card-img {
+  position:absolute; inset:0;
+  width:100%; height:100%; object-fit:cover;
+  filter:grayscale(100%) contrast(1.15) brightness(.75);
+  transition:transform .9s cubic-bezier(.16,1,.3,1), filter .9s ease;
+}
+.pb-card:hover .pb-card-img {
+  transform:scale(1.06);
+  filter:grayscale(100%) contrast(1.2) brightness(.6);
+}
+
+/* Dark gradient overlay so text is always readable */
+.pb-card-overlay {
+  position:absolute; inset:0;
+  background:linear-gradient(
+    to top,
+    rgba(0,0,0,.88) 0%,
+    rgba(0,0,0,.45) 45%,
+    rgba(0,0,0,.10) 100%
+  );
+  transition:background .4s;
+}
+.pb-card:hover .pb-card-overlay {
+  background:linear-gradient(
+    to top,
+    rgba(0,0,0,.94) 0%,
+    rgba(0,0,0,.55) 50%,
+    rgba(0,0,0,.18) 100%
+  );
+}
+
+/* Receipt-style index number top-left */
+.pb-card-num {
+  position:absolute; top:20px; left:20px; z-index:3;
+  font-family:var(--mono); font-size:9px; font-weight:400;
+  text-transform:uppercase; letter-spacing:.2em;
+  color:rgba(255,255,255,.4);
+  border:1px solid rgba(255,255,255,.18); padding:4px 9px;
+}
+
+/* Text content */
+.pb-card-body {
+  position:relative; z-index:3;
+  padding:28px 26px 30px;
+}
+.pb-card-body h3 {
+  font-family:var(--serif); font-size:clamp(20px,2.2vw,26px);
+  font-weight:400; letter-spacing:-.01em; line-height:1.15;
+  margin-bottom:10px; color:#fff;
+}
+.pb-card-body p {
+  font-size:13px; font-weight:300; line-height:1.7;
+  color:rgba(255,255,255,.62); max-width:320px;
+}
+
+/* Thin receipt-style bottom rule on each card */
+.pb-card-body::before {
+  content:'';
+  display:block; width:28px; height:1px;
+  background:rgba(255,255,255,.35);
+  margin-bottom:14px;
+}
+
+/* Mobile: 1 column */
+@media(max-width:640px){
+  .pb-cards { grid-template-columns:1fr; }
+  .pb-card { min-height:280px; border-right:none !important; border-bottom:1px solid var(--line-p) !important; }
+  .pb-card:last-child { border-bottom:none !important; }
+}
+
+/* ══════════════════════
+   SHIFT
+══════════════════════ */
+.shift-body { max-width:760px;margin-bottom:56px; }
+.shift-cards { display:grid;grid-template-columns:1fr 1fr;gap:24px; }
+.shift-cta {
+  border:1px solid rgba(255,255,255,.14);background:var(--paper);
+  padding:40px;display:flex;align-items:center;color:var(--ink);
+}
+.shift-cta h3 { font-family:var(--serif);font-size:clamp(28px,3.5vw,44px);font-weight:400;line-height:1.1;letter-spacing:-.01em; }
+
+/* ══════════════════════
+   SYSTEM
+══════════════════════ */
+.sys-steps { display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-top:60px; }
+.sys-step {
+  border:1px solid var(--line-p);background:var(--paper);
+  padding:28px 22px;text-align:center;
+  transition:box-shadow .25s;
+}
+.sys-step:hover { box-shadow:5px 5px 0 rgba(0,0,0,.14); }
+.sys-step svg { width:28px;height:28px;margin:0 auto 18px;display:block;color:var(--ink); }
+.sys-step .ss-label { font-family:var(--serif);font-size:20px;font-weight:400;letter-spacing:-.01em;color:var(--ink); }
+.sys-caption { margin:44px auto 0;max-width:620px;text-align:center;font-size:14px;font-weight:300;line-height:1.8;color:rgba(0,0,0,.58); }
+
+/* ══════════════════════
+   PRODUCT
+══════════════════════ */
+.prod-grid { display:grid;grid-template-columns:.85fr 1.15fr;gap:32px;align-items:start; }
+.prod-r { display:grid;grid-template-columns:1fr 1fr;gap:20px; }
+.prod-img { min-height:460px; }
+
+/* ══════════════════════
+   PRICING
+══════════════════════ */
+.price-grid { display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line-p);border:1px solid var(--line-p);margin-top:60px; }
+.pc {
+  background:var(--paper);padding:36px 30px;
+  position:relative;overflow:hidden;
+  transition:box-shadow .2s;
+}
+.pc.feat { box-shadow:inset 0 0 0 1.5px #000, 8px 8px 0 #000; background:var(--white); }
+.pc-bg { position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(0deg,rgba(0,0,0,.07) 1px,transparent 1px);background-size:100% 10px; }
+.pc-z { position:relative;z-index:1; }
+.pc-badge {
+  display:inline-flex;margin-bottom:28px;
+  border:1px solid;padding:7px 14px;
+  font-family:var(--mono);font-size:9px;font-weight:400;text-transform:uppercase;letter-spacing:.16em;
+}
+.pc:not(.feat) .pc-badge { border-color:rgba(0,0,0,.35);color:var(--ink); }
+.pc.feat .pc-badge { border-color:#000;background:#000;color:var(--paper); }
+.pc-name { font-family:var(--serif);font-size:32px;font-weight:400;letter-spacing:-.01em;margin-bottom:10px; }
+.pc-desc { font-size:13px;font-weight:300;line-height:1.7;color:rgba(0,0,0,.5);min-height:44px;margin-bottom:28px; }
+.pc-price-wrap { border-top:1px dashed var(--dash-p);border-bottom:1px dashed var(--dash-p);padding:18px 0;margin-bottom:28px;display:flex;align-items:baseline;gap:6px; }
+.pc-amount { font-family:var(--serif);font-size:56px;font-weight:300;letter-spacing:-.02em;line-height:1; }
+.pc-period { font-size:14px;font-weight:300;color:rgba(0,0,0,.45); }
+.pc-net { font-family:var(--mono);font-size:10px;color:rgba(0,0,0,.45);margin-bottom:28px; }
+.pc-btn {
+  display:flex;width:100%;align-items:center;justify-content:center;gap:8px;
+  font-family:var(--mono);font-size:10px;font-weight:400;text-transform:uppercase;letter-spacing:.1em;
+  border:1px solid;padding:14px;cursor:pointer;transition:all .2s;margin-bottom:28px;
+  background:none;
+}
+.pc:not(.feat) .pc-btn { border-color:rgba(0,0,0,.35);color:var(--ink); }
+.pc:not(.feat) .pc-btn:hover { background:rgba(255,255,255,.6); }
+.pc.feat .pc-btn { border-color:#000;background:#000;color:var(--paper); }
+.pc.feat .pc-btn:hover { background:#1a1a1a; }
+.pc-feats { border-top:1px dashed var(--dash-p);padding-top:28px; }
+.pc-feat { display:flex;align-items:flex-start;gap:10px;font-size:13px;font-weight:300;color:rgba(0,0,0,.65);padding:6px 0; }
+.pc-feat svg { flex-shrink:0;width:15px;height:15px;margin-top:2px; }
+.pc-feat strong { font-weight:500;color:var(--ink); }
+
+/* prize pool */
+.prize { margin-top:24px;padding:16px;background:rgba(0,0,0,.04);border:1px solid var(--line-p); }
+.prize-h { font-family:var(--mono);font-size:8px;text-transform:uppercase;letter-spacing:.14em;color:rgba(0,0,0,.4);margin-bottom:12px; }
+.prize-r { display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:rgba(0,0,0,.55);padding:4px 0;border-bottom:1px solid rgba(0,0,0,.06); }
+.prize-r:last-child { border:none; }
+.prize-t { display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;padding:8px 0 0;margin-top:4px;border-top:1px solid rgba(0,0,0,.16);color:rgba(0,0,0,.55); }
+.prize-t span { font-weight:600;color:var(--ink); }
+
+.g-bar { margin-top:36px;border:1px solid rgba(0,0,0,.25);background:var(--paper);padding:24px 28px;display:flex;gap:14px;align-items:flex-start; }
+.g-bar svg { flex-shrink:0;width:22px;height:22px;margin-top:2px; }
+.g-bar p { font-size:13px;font-weight:400;line-height:1.7;color:rgba(0,0,0,.75); }
+
+/* ══════════════════════
+   COMPARE
+══════════════════════ */
+.cmp-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:20px; }
+.cmp { border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);padding:22px 20px; }
+.cmp.hl { border-color:var(--paper);background:var(--paper);color:var(--ink); }
+.cmp-n { font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.16em;opacity:.55;margin-bottom:14px; }
+.cmp-p { font-family:var(--serif);font-size:30px;font-weight:400;letter-spacing:-.02em; }
+.cmp-d { font-size:11px;font-weight:300;margin-top:8px;opacity:.55; }
+
+/* ══════════════════════
+   ARTICLES
+══════════════════════ */
+.art-grid { display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line-p);border:1px solid var(--line-p);border-radius:0;margin-top:56px; }
+.art-card {
+  background:var(--paper);padding:40px 36px;
+  display:flex;flex-direction:column;
+  text-decoration:none;color:var(--ink);
+  position:relative;transition:background .25s;
+  border-top:2px solid transparent;
+  overflow:hidden;
+}
+.art-card::after {
+  content:''; position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(0deg,rgba(0,0,0,.06) 1px,transparent 1px);
+  background-size:100% 10px;opacity:0;transition:opacity .3s;
+}
+.art-card:hover { background:var(--white);border-top-color:var(--ink); }
+.art-card:hover::after { opacity:1; }
+.art-tag { font-family:var(--mono);font-size:8px;text-transform:uppercase;letter-spacing:.2em;color:rgba(0,0,0,.38);margin-bottom:20px;display:flex;align-items:center;gap:10px; }
+.art-tag::before { content:''; width:20px;height:1px;background:rgba(0,0,0,.25); }
+.art-title { font-family:var(--serif);font-size:clamp(20px,2.2vw,28px);font-weight:400;line-height:1.2;letter-spacing:-.01em;margin-bottom:16px;flex:1; }
+.art-title em { font-style:italic; }
+.art-desc { font-size:13px;font-weight:300;line-height:1.75;color:rgba(0,0,0,.55);margin-bottom:28px; }
+.art-foot { display:flex;justify-content:space-between;align-items:center; }
+.art-meta { font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:rgba(0,0,0,.38); }
+.art-arr { font-family:var(--serif);font-size:22px;color:rgba(0,0,0,.5);transition:transform .2s; }
+.art-card:hover .art-arr { transform:translateX(5px); }
+
+/* ══════════════════════
+   FINAL CTA
+══════════════════════ */
+.cta-photo { position:absolute;inset-x:0;bottom:0;height:480px; }
+.cta-photo img { width:100%;height:100%;object-fit:cover;opacity:.2;filter:grayscale(100%) contrast(1.2); }
+.cta-photo::after { content:'';position:absolute;inset:0;background:linear-gradient(to top,var(--ink) 0%,rgba(14,14,13,.65) 45%,transparent 100%); }
+.cta-inner { position:relative;z-index:2;text-align:center; }
+.cta-h-a { font-family:var(--serif);font-size:clamp(52px,7vw,108px);font-weight:400;color:var(--paper);line-height:.9;letter-spacing:-.01em; }
+.cta-h-b { font-family:var(--serif);font-size:clamp(52px,7vw,108px);font-weight:300;font-style:italic;color:rgba(255,255,255,.45);line-height:.9;letter-spacing:-.01em;margin-top:12px; }
+.cta-p { font-size:15px;font-weight:300;line-height:1.8;color:var(--mid);max-width:480px;margin:28px auto 44px;letter-spacing:.01em; }
+.cta-socials { display:flex;justify-content:center;gap:10px;margin-top:28px; }
+.cta-soc {
+  font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.14em;
+  border:1px solid rgba(255,255,255,.22);padding:9px 16px;color:rgba(255,255,255,.72);
+  transition:all .2s;
+}
+.cta-soc:hover { border-color:var(--paper);background:var(--paper);color:var(--ink); }
+
+/* ══════════════════════
+   MODAL / FORM
+══════════════════════ */
+.mo {
+  position:fixed;inset:0;z-index:999;
+  background:rgba(0,0,0,.88);backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;padding:24px;
+  opacity:0;pointer-events:none;transition:opacity .3s;
+}
+.mo.open { opacity:1;pointer-events:all; }
+.mo-box { width:100%;max-width:500px;transform:translateY(18px);transition:transform .3s; }
+.mo.open .mo-box { transform:none; }
+
+.mo-rc {
+  background:var(--paper);color:var(--ink);position:relative;
+  box-shadow:0 40px 100px rgba(0,0,0,.65);
+}
+.mo-rc::before {
+  content:'';position:absolute;top:-12px;left:0;right:0;height:12px;
+  background-image:radial-gradient(circle at 9px 0,var(--ink) 8px,transparent 9px);
+  background-size:18px 12px;background-repeat:repeat-x;
+}
+.mo-rc::after {
+  content:'';position:absolute;bottom:-12px;left:0;right:0;height:12px;
+  background-image:radial-gradient(circle at 9px 12px,var(--ink) 8px,transparent 9px);
+  background-size:18px 12px;background-repeat:repeat-x;
+}
+.mo-grid { position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(0deg,rgba(0,0,0,.09) 1px,transparent 1px);background-size:100% 10px; }
+.mo-inner { position:relative;z-index:1;padding:36px 34px 40px; }
+
+.mo-close {
+  position:absolute;top:18px;right:18px;z-index:10;
+  background:none;border:1px solid rgba(0,0,0,.18);
+  width:32px;height:32px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:13px;color:rgba(0,0,0,.5);transition:all .2s;
+}
+.mo-close:hover { background:#000;color:var(--paper);border-color:#000; }
+
+.mo-over { text-align:center;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.24em;color:rgba(0,0,0,.38);margin-bottom:8px; }
+.mo-title { text-align:center;font-family:var(--serif);font-size:30px;font-weight:400;letter-spacing:-.01em;margin-bottom:4px; }
+.mo-sub { text-align:center;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:rgba(0,0,0,.45);margin-bottom:24px; }
+.mo-dash { border:none;border-top:1px dashed var(--dash-p);margin:20px 0; }
+
+.ff { display:flex;flex-direction:column;gap:5px;margin-bottom:14px; }
+.ff label { font-family:var(--mono);font-size:8px;font-weight:400;text-transform:uppercase;letter-spacing:.18em;color:rgba(0,0,0,.45); }
+.ff input, .ff select, .ff textarea {
+  font-family:var(--mono);font-size:12px;font-weight:400;
+  background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.18);
+  padding:11px 12px;color:#000;outline:none;transition:border-color .2s;width:100%;
+  -webkit-appearance:none;
+}
+.ff input:focus, .ff select:focus, .ff textarea:focus { border-color:#000;background:rgba(255,255,255,.9); }
+.ff textarea { resize:vertical;min-height:72px; }
+.ff-row { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
+.f-submit {
+  width:100%;background:#000;color:var(--paper);border:1px solid #000;
+  padding:15px;font-family:var(--mono);font-size:10px;font-weight:400;
+  text-transform:uppercase;letter-spacing:.1em;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:background .2s;margin-top:6px;
+}
+.f-submit:hover { background:#1a1a1a; }
+.f-submit:disabled { background:#777;cursor:not-allowed; }
+.f-note { text-align:center;font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.1em;color:rgba(0,0,0,.36);margin-top:14px; }
+
+.mo-success { display:none;text-align:center;padding:16px 0; }
+.mo-success.show { display:block; }
+.mo-form.hide { display:none; }
+.suc-icon { font-family:var(--serif);font-size:48px;font-weight:300;margin-bottom:14px; }
+.suc-title { font-family:var(--serif);font-size:26px;font-weight:400;letter-spacing:-.01em;margin-bottom:10px; }
+.suc-msg { font-size:13px;font-weight:300;line-height:1.75;color:rgba(0,0,0,.58); }
+
+/* ══════════════════════
+   FOOTER
+══════════════════════ */
+footer { background:var(--ink);border-top:1px solid var(--line);padding:60px 40px 36px; }
+.ft { max-width:1260px;margin:0 auto; }
+.ft-top { display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;padding-bottom:40px;margin-bottom:36px;border-bottom:1px solid var(--line); }
+.ft-brand { font-family:var(--serif);font-size:26px;font-weight:400;letter-spacing:.03em;color:var(--paper); }
+.ft-tag { font-family:var(--mono);font-size:9px;color:rgba(255,255,255,.35);letter-spacing:.05em;margin-top:8px;line-height:1.8; }
+.ft-soc { display:flex;gap:8px;margin-top:18px; }
+.ft-soc a { font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.1em;border:1px solid rgba(255,255,255,.18);padding:6px 12px;color:rgba(255,255,255,.55);transition:all .2s; }
+.ft-soc a:hover { border-color:var(--paper);background:var(--paper);color:var(--ink); }
+.ft-col h4 { font-family:var(--mono);font-size:8px;text-transform:uppercase;letter-spacing:.18em;color:rgba(255,255,255,.3);margin-bottom:16px; }
+.ft-col a { display:block;font-size:13px;font-weight:300;color:rgba(255,255,255,.5);margin-bottom:10px;transition:color .2s; }
+.ft-col a:hover { color:var(--paper); }
+.ft-bot { display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px; }
+.ft-copy { font-family:var(--mono);font-size:9px;color:rgba(255,255,255,.28);letter-spacing:.08em; }
+.ft-legal { display:flex;gap:22px; }
+.ft-legal a { font-family:var(--mono);font-size:9px;color:rgba(255,255,255,.28);letter-spacing:.06em;transition:color .2s; }
+.ft-legal a:hover { color:rgba(255,255,255,.55); }
+
+/* ══════════════════════
+   RESPONSIVE
+══════════════════════ */
+@media(max-width:1024px){
+  nav { padding:18px 24px;grid-template-columns:1fr auto; }
+  nav .nav-l { display:none; }
+  .nav-r { grid-column:3; }
+  .hero-grid { grid-template-columns:1fr; }
+  .h-rc-wrap { display:none; }
+  .pb-grid { grid-template-columns:1fr; }
+  .pb-cards { grid-template-columns:1fr 1fr; }
+  .shift-cards { grid-template-columns:1fr; }
+  .sys-steps { grid-template-columns:repeat(3,1fr); }
+  .prod-grid { grid-template-columns:1fr; }
+  .prod-r { grid-template-columns:1fr 1fr; }
+  .price-grid { grid-template-columns:1fr; }
+  .cmp-grid { grid-template-columns:1fr 1fr; }
+  .art-grid { grid-template-columns:1fr; }
+  .ft-top { grid-template-columns:1fr 1fr; }
+}
+@media(max-width:640px){
+  nav { padding:16px 18px; }
+  .wrap { padding:0 18px; }
+  .hero { padding:130px 18px 90px; }
+  .pb-cards { grid-template-columns:1fr; }
+  .pb-card { min-height:280px; border-right:none !important; border-bottom:1px solid rgba(255,255,255,.12) !important; }
+  .pb-card:last-child { border-bottom:none !important; }
+  .sys-steps { grid-template-columns:repeat(2,1fr); }
+  .prod-r { grid-template-columns:1fr; }
+  .cmp-grid { grid-template-columns:1fr 1fr; }
+  .ff-row { grid-template-columns:1fr; }
+  .ft-top { grid-template-columns:1fr; gap:28px; }
+  .ft-bot { flex-direction:column;align-items:flex-start; }
+  /* mobile hero tweaks */
+  .h1 { font-size:clamp(42px,11vw,72px); }
+  .dh { font-size:clamp(36px,9vw,60px); }
+  .cta-h-a, .cta-h-b { font-size:clamp(44px,11vw,72px); }
+  /* nav on mobile: show only logo + cta */
+  .nav-pill:first-child { display:none; }
+  .nav-pill { font-size:8px; padding:7px 10px; }
+  .nav-cta { font-size:8px; padding:8px 14px; }
+  /* mobile pb grid border fix */
+  .pb-cards { border:1px solid rgba(255,255,255,.1); }
+  /* article cards mobile */
+  .art-grid { grid-template-columns:1fr; }
+  /* pricing mobile */
+  .price-grid { grid-template-columns:1fr; gap:1px; }
+  /* comparison */
+  .cmp-grid { grid-template-columns:1fr 1fr; gap:12px; }
+  /* footer */
+  footer { padding:44px 18px 28px; }
+  .ft-top { grid-template-columns:1fr; }
+  /* modal mobile */
+  .mo-box { max-width:100%; }
+  .mo-inner { padding:28px 22px 32px; }
+  /* shift section */
+  .shift-cta { padding:28px; }
+  /* system steps */
+  .sys-steps { gap:10px; }
+}
+</style>
+</head>
+<body>
+
+<div id="prog"></div>
+
+<!-- ══════════════════════
+     MODAL
+══════════════════════ -->
+<div class="mo" id="modal" role="dialog" aria-modal="true">
+  <div class="mo-box">
+    <div class="mo-rc">
+      <div class="mo-grid"></div>
+      <button class="mo-close" id="mClose" aria-label="Close">✕</button>
+      <div class="mo-inner">
+        <div class="mo-over">Campaign Intake — Receipt No. NEW</div>
+        <div class="mo-title">Start Your Campaign</div>
+        <div class="mo-sub">We'll reach out within 24 hours</div>
+        <hr class="mo-dash">
+
+        <div class="mo-success" id="mSuccess">
+          <div class="suc-icon">✓</div>
+          <div class="suc-title">Request Received</div>
+          <p class="suc-msg">We've logged your details and will contact you at the email provided within 24 hours.<br><br>— DineVerified</p>
+        </div>
+
+        <div class="mo-form" id="mForm">
+          <form id="cForm">
+            <div class="ff-row">
+              <div class="ff"><label for="fn">First Name</label><input type="text" id="fn" name="firstName" placeholder="Tarun" required></div>
+              <div class="ff"><label for="ln">Last Name</label><input type="text" id="ln" name="lastName" placeholder="Nattala" required></div>
+            </div>
+            <div class="ff"><label for="em">Email Address</label><input type="email" id="em" name="email" placeholder="you@restaurant.com" required></div>
+            <div class="ff"><label for="ph">Phone</label><input type="tel" id="ph" name="phone" placeholder="+1 (314) 000-0000"></div>
+            <div class="ff"><label for="rn">Restaurant Name</label><input type="text" id="rn" name="restaurant" placeholder="La Maison Bistro" required></div>
+            <div class="ff-row">
+              <div class="ff"><label for="cy">City</label><input type="text" id="cy" name="city" placeholder="St. Louis"></div>
+              <div class="ff">
+                <label for="pl">Interested Plan</label>
+                <select id="pl" name="plan">
+                  <option value="">Select a plan</option>
+                  <option>Single Campaign — $397</option>
+                  <option>Growth — $197/mo</option>
+                  <option>Scale / Pro — $397/mo</option>
+                  <option>Not sure yet</option>
+                </select>
+              </div>
+            </div>
+            <div class="ff"><label for="mg">Message (optional)</label><textarea id="mg" name="message" placeholder="Tell us about your restaurant or any questions…"></textarea></div>
+            <hr class="mo-dash">
+            <button type="submit" class="f-submit" id="fBtn">
+              Submit Campaign Request
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </form>
+          <p class="f-note">Sent directly to dineverified@gmail.com</p>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════
+     NAV
+══════════════════════ -->
+<nav id="nav">
+  <div class="nav-l">
+    <a href="#problem" class="nl">Problem</a>
+    <a href="#system" class="nl">System</a>
+    <a href="#pricing" class="nl">Pricing</a>
+    <a href="#articles" class="nl">Articles</a>
+  </div>
+
+  <a href="#top" class="nav-logo">
+    <div class="nav-logo-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10a2 2 0 0 1 2 2v16l-3-2-3 2-3-2-3 2V5a2 2 0 0 1 2-2Zm3 6h6M10 13h6M10 17h4"/></svg>
+    </div>
+    DineVerified
+  </a>
+
+  <div class="nav-r">
+    <a href="https://www.linkedin.com/company/dineverified/" target="_blank" rel="noopener" class="nav-pill">LinkedIn</a>
+    <a href="https://www.instagram.com/dineverified?igsh=Zmo1Yjlwa2JpeGlw&utm_source=qr" target="_blank" rel="noopener" class="nav-pill">Instagram</a>
+    <button class="nav-cta open-modal">Run a campaign</button>
+  </div>
+</nav>
+
+<!-- ══════════════════════
+     HERO
+══════════════════════ -->
+<section class="hero s-dark" id="top">
+  <div class="hero-bg">
+    <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1600&q=80" alt="" loading="eager">
+    <div class="hero-overlay"></div>
+  </div>
+
+  <div class="hero-grid">
+    <div>
+      <div class="h-eyebrow r">Receipt-verified revenue intelligence</div>
+      <h1 class="h1 r d1">
+        Your silent<br>customers<br><em>are the receipt.</em>
+      </h1>
+      <p class="h-sub r d2">DineVerified turns real customer behavior into repeat revenue for independent restaurants.</p>
+      <div class="h-btns r d3">
+        <button class="btn btn-light open-modal">
+          Run your first campaign
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+        <a href="#system" class="btn btn-ghost">See the system</a>
+      </div>
+    </div>
+
+    <div class="h-rc-wrap r d2">
+      <div class="h-rc-inner">
+        <div class="rc" style="margin-top:14px;">
+          <div class="rc-grid"></div>
+          <div class="rc-dots"></div>
+          <div class="rc-inner">
+            <div class="rc-label">Receipt No. 00091</div>
+            <div class="rc-brand">DineVerified</div>
+            <div class="rc-sub">Customer Loss Receipt</div>
+            <hr class="rdash">
+            <div class="rl"><span class="rl-k">Silent Customers</span><span class="rl-v">91%</span></div>
+            <div class="rl"><span class="rl-k">First Visit Loss</span><span class="rl-v">42%</span></div>
+            <div class="rl"><span class="rl-k">Hidden Issues</span><span class="rl-v">3</span></div>
+            <div class="rl"><span class="rl-k">Action Window</span><span class="rl-v">7 Days</span></div>
+            <hr class="rdash">
+            <div class="rl"><span class="rl-k">Revenue Recovered</span><span class="rl-v bold" id="hCount">+$0</span></div>
+            <div class="r-action-box">Return trigger active<br>Customer comeback sequence launched</div>
+            <div class="r-footnote">Not reviews. Real behavior.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════
+     PROBLEM
+══════════════════════ -->
+<section class="s-dark sp" id="problem">
+  <div class="wrap">
+    <div class="over r">The silent majority problem</div>
+    <h2 class="dh r d1">Most customers<br>don't complain.<br><em>They disappear.</em></h2>
+
+    <div class="pb-grid">
+      <div class="pb-cards r">
+
+        <!-- Card 1: Yelp / Reviews -->
+        <div class="pb-card">
+          <img class="pb-card-img"
+               src="https://images.unsplash.com/photo-1600891964599-f61ba0e24092?auto=format&fit=crop&w=900&q=80"
+               alt="restaurant review" loading="lazy">
+          <div class="pb-card-overlay"></div>
+          <div class="pb-card-num">01 — Problem</div>
+          <div class="pb-card-body">
+            <h3>Reviews show the loud minority</h3>
+            <p>Yelp and Google capture the extremes, not the full customer reality.</p>
+          </div>
+        </div>
+
+        <!-- Card 2: Quiet majority -->
+        <div class="pb-card">
+          <img class="pb-card-img"
+               src="https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=900&q=80"
+               alt="restaurant table" loading="lazy">
+          <div class="pb-card-overlay"></div>
+          <div class="pb-card-num">02 — Problem</div>
+          <div class="pb-card-body">
+            <h3>The quiet majority leaves</h3>
+            <p>Customers who felt slightly disappointed usually say nothing and never return.</p>
+          </div>
+        </div>
+
+        <!-- Card 3: Blind decisions -->
+        <div class="pb-card">
+          <img class="pb-card-img"
+               src="https://images.unsplash.com/photo-1551218808-94e220e084d2?auto=format&fit=crop&w=900&q=80"
+               alt="kitchen decisions" loading="lazy">
+          <div class="pb-card-overlay"></div>
+          <div class="pb-card-num">03 — Problem</div>
+          <div class="pb-card-body">
+            <h3>Owners make blind decisions</h3>
+            <p>Menu, pricing, staffing, and service changes happen without real behavior data.</p>
+          </div>
+        </div>
+
+        <!-- Card 4: Revenue leaks -->
+        <div class="pb-card">
+          <img class="pb-card-img"
+               src="https://images.unsplash.com/photo-1485182708500-e8f1f318ba72?auto=format&fit=crop&w=900&q=80"
+               alt="restaurant revenue" loading="lazy">
+          <div class="pb-card-overlay"></div>
+          <div class="pb-card-num">04 — Problem</div>
+          <div class="pb-card-body">
+            <h3>Repeat revenue leaks</h3>
+            <p>The second visit is where profit compounds. Most restaurants never see why they lost it.</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right side: large cinematic photo -->
+      <div class="mp r d1" style="min-height:540px;">
+        <img src="https://images.unsplash.com/photo-1559339352-11d035aa65de?auto=format&fit=crop&w=1000&q=80" alt="restaurant ambiance" loading="lazy">
+        <div class="mp-lbl">the silent exit</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════
+     SHIFT
+══════════════════════ -->
+<section class="s-mid s-dark sp">
+  <div class="s-mid-bg">
+    <img src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1600&q=80" alt="" loading="lazy">
+    <div class="s-mid-overlay"></div>
+  </div>
+  <div class="wrap" style="position:relative;z-index:2;">
+    <div class="shift-body">
+      <div class="over r">The shift</div>
+      <h2 class="dh r d1">You don't have a traffic<br>problem. You have a<br><em>return problem.</em></h2>
+      <p class="bc r d2" style="margin-top:24px;max-width:580px;">You already paid to get the customer through ads, location, food quality, and staff. DineVerified helps you keep them.</p>
+    </div>
+    <div class="shift-cards">
+      <div class="rc on-paper r">
+        <div class="rc-grid"></div><div class="rc-dots"></div>
+        <div class="rc-inner">
+          <div class="rc-label" style="margin-bottom:10px;">Return Revenue Leak</div>
+          <div class="rl"><span class="rl-k">Customer Acquired</span><span class="rl-v">$38.00</span></div>
+          <div class="rl"><span class="rl-k">Experience Gap</span><span class="rl-v">Unknown</span></div>
+          <div class="rl"><span class="rl-k">Second Visit</span><span class="rl-v">Lost</span></div>
+          <div class="rl"><span class="rl-k">Lifetime Value</span><span class="rl-v">Unclaimed</span></div>
+        </div>
+      </div>
+      <div class="shift-cta r d1">
+        <h3>Fix the return problem.<br><em>Recover the revenue.</em></h3>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════
+     SYSTEM
+══════════════════════ -->
+<section class="s-off sp" id="system">
+  <div class="wrap">
+    <div class="over r" style="text-align:center;">The system</div>
+    <h2 class="dh r d1" style="text-align:center;">Dine. Feedback.<br><em>Insight. Action. Return.</em></h2>
+    <div class="sys-steps">
+      <div class="sys-step r">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2v9M4 2v9a3 3 0 0 0 6 0V2M7 11v11M16 2v20M16 2c3 2 4 5 4 8s-1 5-4 7"/></svg>
+        <div class="ss-label">Dine</div>
+      </div>
+      <div class="sys-step r d1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm10 0h2v2h-2v-2Zm4 0h2v2h-2v-2Zm-4 4h2v2h-2v-2Zm4 0h2v2h-2v-2Z"/></svg>
+        <div class="ss-label">Scan</div>
+      </div>
+      <div class="sys-step r d2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16Zm10 2-4.35-4.35"/></svg>
+        <div class="ss-label">Find</div>
+      </div>
+      <div class="sys-step r d3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16M8 16v-5M12 16V8M16 16v-9"/></svg>
+        <div class="ss-label">Fix</div>
+      </div>
+      <div class="sys-step r d4">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7M21 4v6h-6"/></svg>
+        <div class="ss-label">Return</div>
+      </div>
+    </div>
+    <p class="sys-caption r d2">We don't give restaurants more dashboards. We give them a clear revenue action: what broke, what to fix, and how to bring customers back.</p>
+  </div>
+</section>
+
+<!-- ══════════════════════
+     PRODUCT
+══════════════════════ -->
+<section class="s-paper sp">
+  <div class="wrap">
+    <div class="prod-grid">
+      <div>
+        <div class="over r">Product experience</div>
+        <h2 class="dh r d1">A campaign customers<br><em>actually complete.</em></h2>
+        <p class="bc r d2" style="margin-top:22px;max-width:400px;">Customers scan the table QR, upload their receipt, answer targeted questions, and enter a reward campaign funded by the restaurant.</p>
+      </div>
+      <div class="prod-r">
+        <div class="mp prod-img r">
+          <img src="https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=800&q=80" alt="dining" loading="lazy">
+          <div class="mp-lbl">real dining moments</div>
+        </div>
+        <div class="rc on-paper r d1" style="min-height:400px;">
+          <div class="rc-grid"></div><div class="rc-dots"></div>
+          <div class="rc-inner">
+            <div class="rc-label" style="margin-bottom:10px;">Insight Receipt</div>
+            <div class="rl"><span class="rl-k">Slow Service</span><span class="rl-v">38%</span></div>
+            <div class="rl"><span class="rl-k">Menu Confusion</span><span class="rl-v">24%</span></div>
+            <div class="rl"><span class="rl-k">Most Loved Dish</span><span class="rl-v">Ramen</span></div>
+            <div class="rl"><span class="rl-k">Fix Priority</span><span class="rl-v bold">#1</span></div>
+            <div class="r-action-box">Action: improve pickup flow during dinner rush.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════
+     PRICING
+══════════════════════ -->
+<section class="s-off sp" id="pricing">
+  <div class="wrap">
+    <div class="over r" style="text-align:center;">Pricing</div>
+    <h2 class="dh r d1" style="text-align:center;">Start once.<br><em>Grow monthly.</em></h2>
+    <p class="bc r d2" style="text-align:center;max-width:580px;margin:18px auto 0;">Every campaign includes receipt-verified customers, a customer reward pool, and a clear action plan.</p>
+
+    <div class="price-grid">
+      <!-- Single -->
+      <div class="pc r">
+        <div class="pc-bg"></div>
+        <div class="pc-z">
+          <div class="pc-badge">One-time</div>
+          <div class="pc-name">Single Campaign</div>
+          <div class="pc-desc">See exactly why customers don't return. No commitment.</div>
+          <div class="pc-price-wrap"><span class="pc-amount">$397</span></div>
+          <div class="pc-net">$297 net · $100 goes to your customers</div>
+          <button class="pc-btn open-modal">Get started <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          <div class="pc-feats">
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>14-day verified campaign</div>
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>QR code + table tent setup</div>
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>30+ receipt-verified customers</div>
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><strong>7-Day Action Plan</strong> — 3 specific fixes</div>
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Revenue impact estimate per fix</div>
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>30-min debrief call</div>
+          </div>
+          <div class="prize"><div class="prize-h">Customer Prize Pool — 3 Winners</div><div class="prize-r"><span>1st place</span><span>$60</span></div><div class="prize-r"><span>2nd place</span><span>$30</span></div><div class="prize-r"><span>3rd place</span><span>$10</span></div><div class="prize-t"><span>Total · 1-in-10 odds</span><span>$100</span></div></div>
+        </div>
+      </div>
+
+      <!-- Growth -->
+      <div class="pc feat r d1">
+        <div class="pc-bg"></div>
+        <div class="pc-z">
+          <div class="pc-badge">Most popular</div>
+          <div class="pc-name">Growth</div>
+          <div class="pc-desc">Monthly intelligence. Track what changes. Build repeat customers.</div>
+          <div class="pc-price-wrap"><span class="pc-amount">$197</span><span class="pc-period">/month</span></div>
+          <div class="pc-net">$97 net · $100 prize pool every month</div>
+          <button class="pc-btn open-modal">Get started <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          <div class="pc-feats">
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Everything in Single Campaign</div>
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><strong>Fresh campaign every 30 days</strong></div>
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Month-over-month trend tracking</div>
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Running customer behavior database</div>
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Priority email support</div>
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Cancel anytime — no contracts</div>
+          </div>
+          <div class="prize"><div class="prize-h">Customer Prize Pool — 3 Winners/Month</div><div class="prize-r"><span>1st place</span><span>$60</span></div><div class="prize-r"><span>2nd place</span><span>$30</span></div><div class="prize-r"><span>3rd place</span><span>$10</span></div><div class="prize-t"><span>Total · 1-in-10 odds</span><span>$100/mo</span></div></div>
+        </div>
+      </div>
+
+      <!-- Scale -->
+      <div class="pc r d2">
+        <div class="pc-bg"></div>
+        <div class="pc-z">
+          <div class="pc-badge">Pro</div>
+          <div class="pc-name">Scale</div>
+          <div class="pc-desc">For owners serious about scaling and competitive advantage.</div>
+          <div class="pc-price-wrap"><span class="pc-amount">$397</span><span class="pc-period">/month</span></div>
+          <div class="pc-net">$247 net · $150 prize pool every month</div>
+          <button class="pc-btn open-modal">Get started <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          <div class="pc-feats">
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Everything in Growth</div>
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><strong>50 verified customers</strong> vs 30 in Growth</div>
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><strong>Competitive benchmarking</strong> vs nearby restaurants</div>
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Verbatim customer quotes</div>
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Quarterly strategy call</div>
+            <div class="pc-feat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Cancel anytime — no contracts</div>
+          </div>
+          <div class="prize"><div class="prize-h">Customer Prize Pool — 5 Winners/Month</div><div class="prize-r"><span>1st place</span><span>$75</span></div><div class="prize-r"><span>2nd place</span><span>$40</span></div><div class="prize-r"><span>3rd–5th place</span><span>$35 split</span></div><div class="prize-t"><span>Total · 1-in-10 odds</span><span>$150/mo</span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="g-bar r">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Zm-4-10 3 3 5-6"/></svg>
+      <p>Zero-risk guarantee: if you don't receive at least 25 verified customer responses and 3 actionable fixes you can implement immediately, we refund you in full. No questions asked.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════
+     COMPARE
+══════════════════════ -->
+<section class="s-dark sp-sm">
+  <div class="wrap">
+    <p class="over r">How we compare to what you're already paying</p>
+    <div class="cmp-grid">
+      <div class="cmp r"><div class="cmp-n">Yelp Ads</div><div class="cmp-p">$300–600</div><div class="cmp-d">/mo · Traffic, no insight</div></div>
+      <div class="cmp r d1"><div class="cmp-n">Google Ads</div><div class="cmp-p">$200–400</div><div class="cmp-d">/mo · Clicks, no retention</div></div>
+      <div class="cmp r d2"><div class="cmp-n">OpenTable</div><div class="cmp-p">$249</div><div class="cmp-d">/mo · Reservations only</div></div>
+      <div class="cmp hl r d3"><div class="cmp-n">DineVerified</div><div class="cmp-p">$197</div><div class="cmp-d">/mo · Verified data + revenue fixes</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════
+     ARTICLES
+══════════════════════ -->
+<section class="s-paper sp" id="articles">
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:20px;margin-bottom:0;">
+      <div>
+        <div class="over r">From the field</div>
+        <h2 class="dh r d1" style="max-width:600px;">Writing by<br><em>Tarun Nattala</em></h2>
+      </div>
+      <a href="https://medium.com/@tarunkumarnattala" target="_blank" rel="noopener" class="btn btn-dark r d1" style="margin-bottom:4px;">
+        All articles on Medium
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+
+    <div class="art-grid">
+
+      <!-- Article 1 -->
+      <a href="https://medium.com/@tarunkumarnattala/the-most-expensive-decision-a-restaurant-owner-makes-is-the-one-without-data-09ae5f4b23d3"
+         target="_blank" rel="noopener" class="art-card r">
+        <div class="art-tag">Revenue Intelligence · 8 min read</div>
+        <div class="art-title">The Most Expensive Decision a Restaurant Owner Makes Is the One <em>Without Data</em></div>
+        <div class="art-desc">Most independent restaurants don't fail because of bad food. They fail because of bad information. What it costs to make decisions without verified customer data.</div>
+        <div class="art-foot">
+          <div class="art-meta">Tarun Nattala · May 2026</div>
+          <div class="art-arr">→</div>
+        </div>
+      </a>
+
+      <!-- Article 2 -->
+      <a href="https://medium.com/@tarunkumarnattala/the-silent-exit-why-96-of-your-unhappy-diners-never-say-a-word-and-what-thats-costing-you-7c75700780dc"
+         target="_blank" rel="noopener" class="art-card r d1">
+        <div class="art-tag">Customer Behavior · Featured</div>
+        <div class="art-title">The Silent Exit: Why 96% of Your Unhappy Diners <em>Never Say a Word</em> — and What That's Costing You</div>
+        <div class="art-desc">Most restaurant owners think they know their customers. The data says otherwise. A deep look at the silent majority and what their silence really means.</div>
+        <div class="art-foot">
+          <div class="art-meta">Tarun Nattala · April 2026</div>
+          <div class="art-arr">→</div>
+        </div>
+      </a>
+
+      <!-- Article 3 -->
+      <a href="https://medium.com/@tarunkumarnattala/yelp-and-google-are-not-your-feedback-system-they-never-were-8b2caa28ba32"
+         target="_blank" rel="noopener" class="art-card r d2">
+        <div class="art-tag">Industry Insight · May 2026</div>
+        <div class="art-title">Yelp and Google Are Not Your Feedback System. <em>They Never Were.</em></div>
+        <div class="art-desc">Every restaurant owner in America is making decisions based on a dataset that is missing 94% of its most important information. Here is what to do instead.</div>
+        <div class="art-foot">
+          <div class="art-meta">Tarun Nattala · May 2026</div>
+          <div class="art-arr">→</div>
+        </div>
+      </a>
+
+      <!-- Article 4 -->
+      <a href="https://medium.com/@tarunkumarnattala/what-makes-a-diner-come-back-i-asked-50-people-the-answer-depends-on-their-age-aa7a7cb9ba6d"
+         target="_blank" rel="noopener" class="art-card r d3">
+        <div class="art-tag">Field Research · St. Louis</div>
+        <div class="art-title">What Makes a Diner Come Back? I Asked 50 People. The Answer <em>Depends on Their Age.</em></div>
+        <div class="art-desc">A street-level study of repeat dining behavior in St. Louis reveals three universal factors — and a generational divide most restaurant owners are completely missing.</div>
+        <div class="art-foot">
+          <div class="art-meta">Tarun Nattala · April 2026</div>
+          <div class="art-arr">→</div>
+        </div>
+      </a>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════
+     FINAL CTA
+══════════════════════ -->
+<section class="s-dark sp-lg" style="position:relative;overflow:hidden;">
+  <div class="cta-photo">
+    <img src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1600&q=80" alt="" loading="lazy">
+  </div>
+  <div class="wrap">
+    <div class="cta-inner">
+      <div class="cta-h-a r">Stop guessing.</div>
+      <div class="cta-h-b r d1">Start bringing customers back.</div>
+      <p class="cta-p r d2">Run your first receipt-verified campaign and see what your silent customers are trying to tell you.</p>
+      <button class="btn btn-light open-modal r d3" style="margin:0 auto;">
+        Run your first campaign
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+      <div class="cta-socials r d4">
+        <a href="https://www.linkedin.com/company/dineverified/" target="_blank" rel="noopener" class="cta-soc">LinkedIn</a>
+        <a href="https://www.instagram.com/dineverified?igsh=Zmo1Yjlwa2JpeGlw&utm_source=qr" target="_blank" rel="noopener" class="cta-soc">Instagram</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════
+     FOOTER
+══════════════════════ -->
+<footer>
+  <div class="ft">
+    <div class="ft-top">
+      <div>
+        <div class="ft-brand">DineVerified</div>
+        <div class="ft-tag">Receipt-verified revenue intelligence<br>for independent restaurants.<br>St. Louis, Missouri · Est. 2024</div>
+        <div class="ft-soc">
+          <a href="https://www.linkedin.com/company/dineverified/" target="_blank" rel="noopener">LinkedIn</a>
+          <a href="https://www.instagram.com/dineverified?igsh=Zmo1Yjlwa2JpeGlw&utm_source=qr" target="_blank" rel="noopener">Instagram</a>
+          <a href="https://medium.com/@tarunkumarnattala" target="_blank" rel="noopener">Medium</a>
+        </div>
+      </div>
+      <div class="ft-col">
+        <h4>Product</h4>
+        <a href="#system">How It Works</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#articles">Articles</a>
+      </div>
+      <div class="ft-col">
+        <h4>Plans</h4>
+        <a href="#pricing">Single — $397</a>
+        <a href="#pricing">Growth — $197/mo</a>
+        <a href="#pricing">Scale — $397/mo</a>
+      </div>
+      <div class="ft-col">
+        <h4>Contact</h4>
+        <a href="mailto:dineverified@gmail.com">dineverified@gmail.com</a>
+        <a href="https://www.linkedin.com/company/dineverified/" target="_blank">LinkedIn</a>
+        <a href="https://www.instagram.com/dineverified" target="_blank">Instagram</a>
+      </div>
+    </div>
+    <div class="ft-bot">
+      <div class="ft-copy">© 2026 DineVerified. All rights reserved.</div>
+      <div class="ft-legal"><a href="#">Privacy</a><a href="#">Terms</a></div>
+    </div>
+  </div>
+</footer>
+
+<script>
+// Progress bar
+const prog = document.getElementById('prog');
+window.addEventListener('scroll', () => {
+  prog.style.width = (scrollY / (document.body.scrollHeight - innerHeight) * 100) + '%';
+});
+
+// Nav
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => nav.classList.toggle('solid', scrollY > 50));
+
+// Reveal
+const obs = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting) e.target.classList.add('on'); }), { threshold:.1 });
+document.querySelectorAll('.r').forEach(el => obs.observe(el));
+
+// Hero counter
+function count(el, target, pre, dur) {
+  let s; const step = ts => { if(!s)s=ts; const p=Math.min((ts-s)/dur,1); const e=1-Math.pow(1-p,3); el.textContent=pre+Math.floor(e*target).toLocaleString(); if(p<1)requestAnimationFrame(step); }; requestAnimationFrame(step);
+}
+setTimeout(() => { const el = document.getElementById('hCount'); if(el) count(el, 2840, '+$', 2200); }, 900);
+
+// Modal
+const modal = document.getElementById('modal');
+const mClose = document.getElementById('mClose');
+const mForm = document.getElementById('mForm');
+const mSuccess = document.getElementById('mSuccess');
+const fBtn = document.getElementById('fBtn');
+const cForm = document.getElementById('cForm');
+
+const open = () => { modal.classList.add('open'); document.body.style.overflow='hidden'; };
+const close = () => { modal.classList.remove('open'); document.body.style.overflow=''; };
+
+document.querySelectorAll('.open-modal').forEach(b => b.addEventListener('click', open));
+mClose.addEventListener('click', close);
+modal.addEventListener('click', e => { if(e.target===modal) close(); });
+document.addEventListener('keydown', e => { if(e.key==='Escape') close(); });
+
+cForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  fBtn.textContent = 'Sending…';
+  fBtn.disabled = true;
+  const d = new FormData(cForm);
+  const body = {
+    _subject: `New Campaign Request — ${d.get('restaurant') || 'Unknown'}`,
+    _replyto: d.get('email'),
+    Name: `${d.get('firstName')} ${d.get('lastName')}`,
+    Email: d.get('email'),
+    Phone: d.get('phone') || '—',
+    Restaurant: d.get('restaurant'),
+    City: d.get('city') || '—',
+    Plan: d.get('plan') || '—',
+    Message: d.get('message') || '—',
+  };
+  try {
+    const res = await fetch('https://formspree.io/f/xwvybldb', {
+      method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body:JSON.stringify(body)
+    });
+    if(res.ok) { mForm.classList.add('hide'); mSuccess.classList.add('show'); }
+    else throw new Error();
+  } catch {
+    const sub = encodeURIComponent(`Campaign Request — ${d.get('restaurant') || 'New Restaurant'}`);
+    const body2 = encodeURIComponent(
+      `Name: ${d.get('firstName')} ${d.get('lastName')}\nEmail: ${d.get('email')}\nPhone: ${d.get('phone')||'—'}\nRestaurant: ${d.get('restaurant')}\nCity: ${d.get('city')||'—'}\nPlan: ${d.get('plan')||'—'}\nMessage: ${d.get('message')||'—'}`
+    );
+    window.location.href = `mailto:dineverified@gmail.com?subject=${sub}&body=${body2}`;
+    mForm.classList.add('hide'); mSuccess.classList.add('show');
+  }
+});
+</script>
+</body>
+</html>
